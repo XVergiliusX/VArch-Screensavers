@@ -2,9 +2,39 @@
 
 Eine Sammlung von Bildschirmschonern für VArch. Jede Szene läuft live in Qt Quick. Du kannst sie einzeln installieren und im Fenster oder im Vollbild ausprobieren.
 
-[Rat Race](#rat-race) · [3D Pipes](#3d-pipes) · [Maze](#maze)
+[Starry Night](#starry-night) · [Rat Race](#rat-race) · [3D Pipes](#3d-pipes) · [Maze](#maze)
 
 Für die Vorschau brauchst Du Qt Quick und `qml6`. Die Installationsbefehle prüfen das jeweilige QML-Paket und legen es in Deinem Benutzerkonto ab. Die Videos sind optional. Welche Szenen Du in der VArch-Galerie auswählen kannst, hängt von Deiner VArch-Version ab.
+
+## Starry Night
+
+Auf schwarzem Grund leuchten die ersten Sterne und Fenster auf. In etwa einer Minute entsteht eine ganze Skyline. Ab und zu zieht eine Sternschnuppe vorbei. Alle fünf Minuten beginnt eine neue Nacht mit einer anderen Stadt.
+
+[![Sterne über einer nächtlichen Skyline aus einzelnen Fensterlichtern.](previews/StarryNight.jpg)](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/StarryNight.mp4)
+
+[QML-Paket herunterladen](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/packages/StarryNight.tar.gz) · [Quellcode](qml/StarryNight/) · [Optionale Videovorschau · 90 s](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/StarryNight.mp4)
+
+### Starry Night installieren
+
+Öffne in VArch **Appearance → Screensaver**, wähle **StarryNight** und klicke auf **Install scene**. Alternativ kannst Du die Szene mit diesem Befehl installieren.
+
+```bash
+~/.local/bin/varch-saver install 'https://github.com/XVergiliusX/VArch-Screensavers/blob/main/packages/StarryNight.tar.gz'
+```
+
+Der Befehl prüft das Paket und registriert die QML-Szene in Deinem Benutzerkonto. Öffne die Galerie danach erneut. Mit **Apply** wählst Du Starry Night als aktiven Bildschirmschoner.
+
+Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `58049a6cf7e7af6f5e351a6735fdeddc462b583bf496caf9bc5c960bc760a642`.
+
+### Starry Night starten
+
+```bash
+qml6 ~/.local/share/varch/screensavers/StarryNight/Preview.qml -- --fullscreen
+```
+
+**F11** wechselt zwischen Vollbild und Fenster. **N** erzeugt eine neue Stadt. Die **Leertaste** pausiert die Szene oder setzt sie fort. **Esc** schließt die Vorschau. Die Vorschau sperrt die Sitzung nicht.
+
+[StarryNight.qml](qml/StarryNight/StarryNight.qml) ist der Einstieg für VArch. [Ablauf, Ressourcen und Tests](qml/StarryNight/README.md)
 
 ## Rat Race
 
