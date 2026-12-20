@@ -2,9 +2,39 @@
 
 Eine Sammlung von Bildschirmschonern für VArch. Jede Szene läuft live in Qt Quick. Du kannst sie einzeln installieren und im Fenster oder im Vollbild ausprobieren.
 
-[3D Pipes](#3d-pipes) · [Maze](#maze)
+[Rat Race](#rat-race) · [3D Pipes](#3d-pipes) · [Maze](#maze)
 
 Für die Vorschau brauchst Du Qt Quick und `qml6`. Die Installationsbefehle prüfen das jeweilige QML-Paket und legen es in Deinem Benutzerkonto ab. Die Videos sind optional. Welche Szenen Du in der VArch-Galerie auswählen kannst, hängt von Deiner VArch-Version ab.
+
+## Rat Race
+
+Drei Ratten auf einer braunen Rennbahn. Wer vorne liegt, bekommt einen goldenen Ring um sein Porträt. Manchmal schläft die Spitzenreiterin mitten in der Kurve ein. Bei jedem Start werden die Namen neu ausgelost.
+
+[![Die führende Ratte schläft in der Kurve, während die beiden anderen weiterlaufen.](previews/RatRace.jpg)](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/RatRace.mp4)
+
+[QML-Paket herunterladen](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/packages/RatRace.tar.gz) · [Quellcode](qml/RatRace/) · [Optionale Videovorschau · 1 min](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/RatRace.mp4)
+
+### Rat Race installieren
+
+Öffne in VArch **Appearance → Screensaver**, wähle **RatRace** und klicke auf **Install scene**. Alternativ kannst Du die Szene mit diesem Befehl installieren.
+
+```bash
+~/.local/bin/varch-saver install 'https://github.com/XVergiliusX/VArch-Screensavers/blob/main/packages/RatRace.tar.gz'
+```
+
+Der Befehl prüft das Paket und registriert die QML-Szene in Deinem Benutzerkonto. Öffne die Galerie danach erneut. Mit **Apply** wählst Du Rat Race als aktiven Bildschirmschoner.
+
+Für den manuellen Download hat `RatRace.tar.gz` die SHA-256-Prüfsumme `09bd112e095b749ec4ae933fc2eb4c8907bc095018b8fbeaada822ceb9cf29c9`.
+
+### Rat Race starten
+
+```bash
+qml6 ~/.local/share/varch/screensavers/RatRace/Preview.qml -- --fullscreen
+```
+
+**F11** wechselt zwischen Vollbild und Fenster. **N** startet ein neues Rennen. Die **Leertaste** pausiert die Szene oder setzt sie fort. **Esc** schließt die Vorschau. Die Vorschau sperrt die Sitzung nicht.
+
+[RatRace.qml](qml/RatRace/RatRace.qml) ist der Einstieg für VArch. [Ablauf, Ressourcen und Tests](qml/RatRace/README.md)
 
 ## 3D Pipes
 

@@ -1,0 +1,121 @@
+// One small state per runner. All distances are pixels on the 800 x 450 track.
+function random(race) {
+    race.seed = (1664525 * race.seed + 1013904223) >>> 0
+    return race.seed / 4294967296
+}
+
+function create(seed) {
+    const race = { seed: seed, rats: [], countdown: 36, finished: 0, hold: 75, leader: -1 }
+    const first = ["SIR", "LADY", "TINY", "MAX", "EDDY", "MISS", "DR.", "LUCKY",
+                   "BILLY", "FLASH", "LIL", "CAPT.", "FAT", "LAZY", "ROXY", "PIP"]
+    const last = ["GOUDA", "BRIE", "SNOOZ", "BEAN", "CRUMB", "DASH", "FETA", "FLOOF",
+                  "BOLT", "CHEEZ", "NIBBS", "SWISS", "PAWS", "TOAST", "TURBO", "ZIPP"]
+    function draw(words) {
+        return words.splice(Math.floor(random(race) * words.length), 1)[0]
+    }
+    for (let i = 0; i < 3; ++i) {
+        const radius = 96 - 32 * i
+        race.rats.push({
+            name: draw(first) + " " + draw(last), radius: radius, lap: 2 * (560 + 210 + Math.PI * radius),
+            distance: -24, speed: 0, action: "READY", ticks: 0, place: 0
+        })
+    }
+    return race
+}
+
+function choose(race, rat) {
+    const roll = random(race)
+    rat.ticks = 14 + Math.floor(52 * random(race))
+    rat.speed = 0
+    if (roll < 0.13 && rat.distance >= 0) {
+        rat.action = "NAP"
+        rat.ticks += 65
+    } else if (roll < 0.34 && rat.distance >= 0) {
+        rat.action = "SNIFF"
+    } else {
+        const back = roll < (race.finished ? 0.49 : 0.59) && rat.distance > 0
+        rat.action = back ? "BACK" : "RUN"
+        rat.speed = (back ? -1 : 1) * (1.4 + random(race) * 1.8) * rat.lap / 1850
+    }
+}
+
+// One tick every 80 ms. Keep the final standings on screen for six seconds.
+function step(race) {
+    if (race.countdown > 0) {
+        --race.countdown
+        return true
+    }
+    for (const rat of race.rats) {
+        if (rat.place) {
+            rat.distance = Math.min(rat.lap + 24, rat.distance + 2)
+            continue
+        }
+        if (rat.ticks <= 0) choose(race, rat)
+        --rat.ticks
+        rat.distance += rat.speed
+        if (rat.speed < 0 && rat.distance <= 0) {
+            rat.distance = 0
+            rat.ticks = 0
+        }
+        if (rat.distance >= rat.lap) {
+            rat.place = ++race.finished
+            rat.action = ["", "1ST", "2ND", "3RD"][rat.place]
+        }
+    }
+    race.leader = leader(race.rats)
+    return race.finished < 3 || --race.hold > 0
+}
+
+// Compare fractions of a lap. The winner keeps the glow until the next start.
+function leader(rats) {
+    let best = 0, index = -1
+    for (let i = 0; i < rats.length; ++i) {
+        const rat = rats[i]
+        if (rat.place === 1) return i
+        const progress = rat.distance / rat.lap
+        if (progress > best) {
+            best = progress
+            index = i
+        }
+    }
+    return index
+}
+
+// The second half of the track is the first half rotated by 180 degrees.
+function pose(rat, frame) {
+    const r = rat.radius
+    const turn = Math.PI * r / 2
+    const half = rat.lap / 2
+    const distance = (rat.distance + 280) % rat.lap
+    const d = distance % half
+    let x, y, angle
+    if (d < 560) {
+        x = 120 + d
+        y = 120 - r
+        angle = 0
+    } else if (d < 560 + turn) {
+        angle = (d - 560) / r
+        x = 680 + r * Math.sin(angle)
+        y = 120 - r * Math.cos(angle)
+    } else if (d < 770 + turn) {
+        angle = Math.PI / 2
+        x = 680 + r
+        y = 120 + (d - 560 - turn)
+    } else {
+        angle = Math.PI / 2 + (d - 770 - turn) / r
+        x = 680 + r * Math.sin(angle)
+        y = 330 - r * Math.cos(angle)
+    }
+    if (distance >= half) {
+        x = 800 - x
+        y = 450 - y
+        angle += Math.PI
+    }
+    if (rat.speed < 0) angle += Math.PI
+    let sprite = frame % 4
+    if (rat.action === "NAP") sprite = 6 + (frame >> 3 & 1)
+    else if (rat.action === "SNIFF") sprite = 4 + (frame >> 1 & 1)
+    else if (rat.action === "READY" || rat.distance >= rat.lap + 24) sprite = 4 + (frame >> 4 & 1)
+    return { x: Math.round(x), y: Math.round(y), heading: Math.round(angle * 8 / Math.PI) % 16,
+             sprite: sprite }
+}
