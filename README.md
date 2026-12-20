@@ -2,9 +2,39 @@
 
 Eine Sammlung von Bildschirmschonern für VArch. Jede Szene läuft live in Qt Quick. Du kannst sie einzeln installieren und im Fenster oder im Vollbild ausprobieren.
 
-[Starry Night](#starry-night) · [Rat Race](#rat-race) · [3D Pipes](#3d-pipes) · [Maze](#maze)
+[Flying Floppies](#flying-floppies) · [Starry Night](#starry-night) · [Rat Race](#rat-race) · [3D Pipes](#3d-pipes) · [Maze](#maze)
 
 Für die Vorschau brauchst Du Qt Quick und `qml6`. Die Installationsbefehle prüfen das jeweilige QML-Paket und legen es in Deinem Benutzerkonto ab. Die Videos sind optional. Welche Szenen Du in der VArch-Galerie auswählen kannst, hängt von Deiner VArch-Version ab.
+
+## Flying Floppies
+
+Bunte 3½-Zoll-Disketten fliegen mit mechanischen Flügeln über den Bildschirm. Die großen ziehen an den kleinen vorbei. Hin und wieder taucht eine goldene Diskette auf. Und wer lange genug zuschaut, entdeckt vielleicht noch eine 5¼-Zoll-Diskette.
+
+[![Bunte Disketten mit silbernen Flügeln auf schwarzem Grund.](previews/FlyingFloppies.jpg)](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/FlyingFloppies.mp4)
+
+[QML-Paket herunterladen](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/packages/FlyingFloppies.tar.gz) · [Quellcode](qml/FlyingFloppies/) · [Optionale Videovorschau · 45 s](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/FlyingFloppies.mp4)
+
+### Flying Floppies installieren
+
+Öffne in VArch **Appearance → Screensaver**, wähle **FlyingFloppies** und klicke auf **Install scene**. Alternativ kannst Du die Szene mit diesem Befehl installieren.
+
+```bash
+~/.local/bin/varch-saver install 'https://github.com/XVergiliusX/VArch-Screensavers/blob/main/packages/FlyingFloppies.tar.gz'
+```
+
+Der Befehl prüft das Paket und registriert die QML-Szene in Deinem Benutzerkonto. Öffne die Galerie danach erneut. Mit **Apply** wählst Du Flying Floppies als aktiven Bildschirmschoner.
+
+Für den manuellen Download hat `FlyingFloppies.tar.gz` die SHA-256-Prüfsumme `5e70059712b35dd24066f047843781d926fb6610a9562642d2f887f6bb327978`.
+
+### Flying Floppies starten
+
+```bash
+qml6 ~/.local/share/varch/screensavers/FlyingFloppies/Preview.qml -- --fullscreen
+```
+
+**F11** wechselt zwischen Vollbild und Fenster. **N** mischt die Flugbahnen neu. Die **Leertaste** pausiert die Szene oder setzt sie fort. **Esc** schließt die Vorschau. Die Vorschau sperrt die Sitzung nicht.
+
+[FlyingFloppies.qml](qml/FlyingFloppies/FlyingFloppies.qml) ist der Einstieg für VArch. [Ablauf, Ressourcen und Tests](qml/FlyingFloppies/README.md)
 
 ## Starry Night
 
