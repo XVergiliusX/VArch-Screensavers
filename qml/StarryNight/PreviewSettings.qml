@@ -6,6 +6,76 @@ import "Night.js" as Night
 Rectangle {
     id: panel
     required property var values
+    property bool keyboardOnly: false
+    property bool saved: false
+    property var pendingDefaults: undefined
+    signal saveDefault()
+    signal restore()
+    readonly property var fields: Night.controls()
+    property int current: 0
+    property string held: ""
+    property int repeats: 0
+    focus: !keyboardOnly
+    function select(index: int) {
+        current = index
+        const row = rows.itemAt(index)
+        if (!row) return
+        if (row.y < scroll.contentY) scroll.contentY = row.y
+        else if (row.y+row.height > scroll.contentY+scroll.height)
+            scroll.contentY = row.y+row.height-scroll.height
+    }
+    function nudge() {
+        const field = fields[current]
+        const steps = (field.max-field.min)/field.step
+        const distance = repeats < 4 ? 1 : Math.max(1,Math.ceil(steps/(repeats < 10 ? 90 : 30)))
+        const delta = (held === "left" ? -1 : 1)*distance*field.step
+        const next = Math.max(field.min,Math.min(field.max,values[field.key]+delta))
+        if (next !== values[field.key]) adjusted(field.key, next)
+        else held = ""
+    }
+    function control(action: string, down: bool) {
+        if (!down) {
+            if (held === action) held = ""
+            return
+        }
+        held = ""
+        if (action === "forward" || action === "back") {
+            select((current + (action === "back" ? 1 : -1) + fields.length) % fields.length)
+        } else if (action === "left" || action === "right") {
+            held = action
+            repeats = 0
+            nudge()
+        }
+    }
+    Timer {
+        interval: panel.repeats ? 100 : 350
+        repeat: true
+        running: panel.held !== "" && panel.visible
+        onTriggered: { panel.repeats++; panel.nudge() }
+    }
+    // The standalone window uses the same four actions as the locked scene.
+    function arrow(key: int): string {
+        switch (key) {
+        case Qt.Key_Up: return "forward"
+        case Qt.Key_Down: return "back"
+        case Qt.Key_Left: return "left"
+        case Qt.Key_Right: return "right"
+        default: return ""
+        }
+    }
+    Keys.onPressed: event => {
+        const action = arrow(event.key)
+        if (!action || keyboardOnly) return
+        if (!event.isAutoRepeat) control(action,true)
+        event.accepted = true
+    }
+    Keys.onReleased: event => {
+        const action = arrow(event.key)
+        if (!action || keyboardOnly) return
+        if (!event.isAutoRepeat) control(action,false)
+        event.accepted = true
+    }
+    onActiveFocusChanged: if (!activeFocus) held = ""
     signal adjusted(string key, int value)
     signal reset()
     signal meteor()
@@ -55,7 +125,7 @@ Rectangle {
             id: form
             anchors.horizontalCenter: parent.horizontalCenter
             width: scroll.width - 16
-            spacing: panel.compact ? 5 : 9
+            spacing: panel.compact ? 3 : 6
             Item {
                 width: parent.width
                 height: panel.compact ? 36 : 45
@@ -67,26 +137,39 @@ Rectangle {
                     font.weight: Font.DemiBold
                 }
                 Action {
+                    visible: !panel.keyboardOnly
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 77
-                    text: "Defaults"
+                    width: 109
+                    text: "Factory reset"
                     onClicked: panel.reset()
+                }
+                Text {
+                    visible: panel.keyboardOnly
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: panel.pendingDefaults ? "Save pending" : "F1  ·  Hide"
+                    font.pixelSize: 14
+                    color: panel.gold
                 }
             }
             Rectangle { width: parent.width; height: 1; color: panel.slate }
             Repeater {
-                model: Night.controls()
+                id: rows
+                model: panel.fields
                 Item {
                     id: row
                     required property var modelData
+                    required property int index
+                    readonly property bool selected: panel.current === index
                     readonly property string key: modelData.key
                     width: form.width
                     height: panel.compact ? 42 : 48
                     Text {
                         id: title
                         text: row.modelData.label.split(" (")[0]
-                        color: panel.ink
+                        color: row.selected ? panel.gold : panel.ink
+                        font.weight: row.selected ? Font.DemiBold : Font.Normal
                         font.pixelSize: 14
                     }
                     Text {
@@ -98,6 +181,11 @@ Rectangle {
                     }
                     Basic.Slider {
                         id: slider
+                        focusPolicy: Qt.NoFocus
+                        onPressedChanged: if (pressed) {
+                            panel.held = ""
+                            panel.select(row.index)
+                        }
                         Accessible.name: title.text
                         anchors.bottom: parent.bottom
                         width: parent.width
@@ -137,8 +225,6 @@ Rectangle {
                             }
                             setStep(convert(value,ticks,stops))
                         }
-                        Keys.onLeftPressed: setStep(panel.values[row.key] - spec.step)
-                        Keys.onRightPressed: setStep(panel.values[row.key] + spec.step)
                         Repeater {
                             model: slider.spec.marks ? 2 : 0
                             Rectangle {
@@ -161,7 +247,7 @@ Rectangle {
                             Rectangle {
                                 width: parent.width * slider.visualPosition
                                 height: parent.height
-                                color: "#82aee7"
+                                color: row.selected ? panel.gold : "#82aee7"
                                 radius: 2
                             }
                         }
@@ -171,25 +257,47 @@ Rectangle {
                             implicitWidth: 15
                             implicitHeight: 15
                             radius: 8
-                            color: slider.pressed ? panel.gold : panel.ink
+                            color: row.selected ? panel.gold : panel.ink
                             border.width: 2
-                            border.color: slider.activeFocus ? panel.gold : "#a8c9f0"
+                            border.color: row.selected ? "#ffe9ca" : "#a8c9f0"
                         }
                     }
                 }
             }
             Rectangle { width: parent.width; height: 1; color: panel.slate }
             Row {
+                visible: !panel.keyboardOnly
+                width: parent.width
+                spacing: 8
+                Action { width: (form.width-8)/2; text: "F3  Revert"; onClicked: panel.restore() }
+                Action {
+                    width: (form.width-8)/2
+                    text: panel.saved ? "✓  Saved" : "F2  Save as default"
+                    highlight: true
+                    onClicked: panel.saveDefault()
+                }
+            }
+            Row {
+                visible: !panel.keyboardOnly
                 width: parent.width
                 spacing: 8
                 Action { width: (form.width-16)/3; text: "Meteor"; onClicked: panel.meteor() }
                 Action { width: (form.width-16)/3; text: "Replay"; onClicked: panel.replay() }
-                Action { width: (form.width-16)/3; text: "Done"; highlight: true; onClicked: panel.done() }
+                Action { width: (form.width-16)/3; text: "Done"; onClicked: panel.done() }
             }
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: "S  Settings     N  New city     F11  Full screen"
+                text: {
+                    const keys = "↑ ↓  Select      ← →  Adjust      F1  Hide"
+                    if (!panel.keyboardOnly) return keys
+                    if (panel.pendingDefaults === undefined)
+                        return keys + "\nThis session only    ·    Esc  Unlock prompt"
+                    const same = panel.pendingDefaults === JSON.stringify(panel.values)
+                    return keys + "\nF2  " + (same ? "Cancel save" : "Save as default") + "      F3  Revert"
+                        + (panel.pendingDefaults ? "\nWill be saved when you unlock" : "\nEsc  Unlock prompt")
+                }
+                lineHeight: 1.3
                 color: "#a6bad6"
                 font.pixelSize: 12
             }

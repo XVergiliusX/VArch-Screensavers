@@ -54,17 +54,19 @@ Auf schwarzem Grund leuchten die ersten Sterne und Fenster auf. In etwa einer Mi
 
 Der Befehl prüft das Paket und registriert die QML-Szene in Deinem Benutzerkonto. Öffne die Galerie danach erneut. Mit **Apply** wählst Du Starry Night als aktiven Bildschirmschoner.
 
-Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `ab6b87ac0daa493fbe6543398c144b7096d1474b8041c206b37a093e6a7b7ca9`.
+Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `8796fe48279f012b528cae7a74fc78b060c22bea6474ee1a08bc52863b88a9b3`.
 
 **Schon die alte Version installiert?** Verschiebe den bisherigen Ordner `~/.local/share/varch/screensavers/StarryNight` vor dem Installieren als Sicherung aus dem Ordner `screensavers` heraus. Scheitert der Download, verschiebe die Sicherung zurück.
 
 ### Starry Night einstellen
 
-Wähle in **Appearance → Screensaver** die Karte **StarryNight**. Öffne das Zahnrad oder drücke **S**. Sieben Regler bestimmen die Häufigkeit der Sternschnuppen, die Höhenunterschiede der Gebäude, die Gebäudedichte, die mittlere Höhe, die Klarheit des Himmels, den Anteil beleuchteter Fenster und die Aufbauzeit. **Save** speichert die Werte auch für den Mix. **Defaults** stellt im Dialog die ursprüngliche Nacht wieder her.
+Wähle in **Appearance → Screensaver** die Karte **StarryNight**. Öffne das Zahnrad oder drücke **S**. Sieben Regler bestimmen die Häufigkeit der Sternschnuppen, die Höhenunterschiede der Gebäude, die Gebäudedichte, die mittlere Höhe, die Klarheit des Himmels, den Anteil beleuchteter Fenster und die Aufbauzeit. **Save as default** speichert die Startwerte auch für den Mix. **Factory reset** stellt im Dialog die ursprüngliche Nacht wieder her.
 
 Zwischen den zwei Strichen liegt der bisherige Bereich. Zieh **Building density** ganz nach links, um die Stadt an den Himmel zu hängen. Mit **Meteor frequency** ganz links steigen die Sternschnuppen zu ihr auf. [Alle sieben Regler und ihre Extreme](qml/StarryNight/README.md#sieben-regler)
 
-Ältere VArch-Versionen zeigen die Regler unter Umständen ohne Striche an. In der eigenständigen Vorschau öffnet **S** alle sieben Regler mit Markierungen.
+**F1** öffnet die Regler direkt über der laufenden Stadt. Mit **↑/↓** wählst Du einen Regler und mit **←/→** änderst Du den Wert. Halte die Taste für größere Sprünge gedrückt. Ein weiteres **F1** blendet das Menü aus. Die Änderungen gelten zunächst für diesen Lauf. **F2** merkt sich die momentane Einstellung als neuen Standard. VArch übernimmt sie nach dem Entsperren automatisch. **F3** holt die Startwerte in die laufende Ansicht zurück. **Esc** führt in der gesperrten Sitzung zur Passworteingabe.
+
+Für **F1** in der gesperrten Sitzung brauchst Du eine VArch-Version mit der interaktiven Steuerung von Maze. Für **F2** und **F3** brauchst Du zusätzlich die Unterstützung für das Speichern von Startwerten. Ältere Galerien zeigen die Regler unter Umständen ohne Striche an. Die eigenständige Vorschau unterstützt **F1** und die Markierungen direkt aus dem Paket.
 
 ### Starry Night starten
 
@@ -72,7 +74,7 @@ Zwischen den zwei Strichen liegt der bisherige Bereich. Zieh **Building density*
 qml6 ~/.local/share/varch/screensavers/StarryNight/Preview.qml -- --fullscreen
 ```
 
-**S** öffnet die Regler im Vorschaufenster. Mit **M** löst Du einen Einzelflug oder einen Schauer aus, mit **R** siehst Du den Aufbau von Anfang an. **N** erzeugt eine neue Stadt. **F11** wechselt zwischen Vollbild und Fenster, die **Leertaste** pausiert die Szene und **Esc** schließt sie. Die Vorschau speichert keine Änderungen und sperrt die Sitzung nicht.
+**F1** oder **S** öffnet die Regler im Vorschaufenster. Hier kannst Du auch die Maus verwenden. Mit **M** löst Du einen Einzelflug oder einen Schauer aus, mit **R** siehst Du den Aufbau von Anfang an. **N** erzeugt eine neue Stadt. **F11** wechselt zwischen Vollbild und Fenster, die **Leertaste** pausiert die Szene und **Esc** schließt sie. Die Vorschau hat eigene Startwerte. **F2** speichert sie sofort für das nächste Vorschaufenster. Die Sitzung bleibt entsperrt.
 
 [StarryNight.qml](qml/StarryNight/StarryNight.qml) ist der Einstieg für VArch. [Ablauf, Ressourcen und Tests](qml/StarryNight/README.md)
 

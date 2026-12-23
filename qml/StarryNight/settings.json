@@ -9,6 +9,14 @@
     {"type":"range","key":"litWindows","label":"Lit windows (%)","min":-35,"max":135,"step":1,"default":69},
     {"type":"range","key":"revealTime","label":"Reveal time (s)","min":0,"max":900,"step":1,"default":60}
   ],
+  "shortcuts": [
+    {"keys": "F1", "description": "Show or hide live controls for this session"},
+    {"keys": "F2", "description": "Save these values as the default after unlocking. Press again at the same values to cancel."},
+    {"keys": "F3", "description": "Revert to your saved starting values."},
+    {"keys": "↑ / ↓", "description": "Select a slider"},
+    {"keys": "← / →", "description": "Adjust the value. Hold to move faster."},
+    {"keys": "Esc", "description": "Show the password prompt. In the standalone preview, close the window."}
+  ],
   "marks": {
     "meteorRate": [0,500],
     "heightSpread": [0,180],

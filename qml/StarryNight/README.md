@@ -10,7 +10,7 @@ Die Szene ist eine eigene Umsetzung nach dem Vorbild von Starry Night aus After 
 
 ## Sieben Regler
 
-In VArch öffnest Du **Appearance → Screensaver → StarryNight** und klickst auf das Zahnrad oder drückst **S**. **Save** speichert die Werte für Starry Night und für den Mix. **Cancel** verwirft den Entwurf. Mit **Defaults** und anschließend **Save** erhältst Du die bisherige Ansicht zurück.
+In VArch öffnest Du **Appearance → Screensaver → StarryNight** und klickst auf das Zahnrad oder drückst **S**. **Save as default** legt die Startwerte für Starry Night fest. Sie gelten auch im Mix. **Cancel** verwirft den Entwurf. Mit **Factory reset** und anschließend **Save as default** erhältst Du die ursprüngliche Nacht zurück.
 
 Zwei Striche grenzen den bisherigen Bereich ein. Die Mitte nimmt 60 % des Reglerwegs ein. Links und rechts davon liegen die Extreme.
 
@@ -26,6 +26,20 @@ Zwei Striche grenzen den bisherigen Bereich ein. Die Mitte nimmt 60 % des Regler
 
 **Zum Ausprobieren** ziehst Du **Building density** und **Meteor frequency** ganz nach links, **Sky clarity** ganz nach rechts und **Lit windows** auf 125 %. Dann steigen Sternschnuppen durch die Milchstraße zur hängenden Stadt auf.
 
+## Live einstellen mit F1
+
+Drücke **F1**, während Starry Night läuft. Der goldene Regler ist ausgewählt. **↑/↓** wechselt zwischen den sieben Reglern, **←/→** verändert den Wert. Halte eine Richtung gedrückt, um den Bereich schneller zu durchlaufen. **F1** blendet die Regler wieder aus. Die Werte bleiben für diesen Lauf erhalten. Wenn Du **Reveal time** geändert hast, beginnt der Aufbau beim Ausblenden von vorn.
+
+Auf dem Sperrbildschirm brauchst Du die VArch-Steuerung, die auch das interaktive Maze verwendet. Hier funktionieren zusätzlich **W/S** und **A/D**. Die Sitzung bleibt gesperrt. **Esc** oder ein Mausklick öffnet die Passworteingabe.
+
+Mit der erweiterten VArch-Steuerung kannst Du die Startwerte direkt im F1-Menü ändern.
+
+- **F2** merkt sich die momentane Reglerstellung. Weiterprobieren ist ausdrücklich erlaubt. Sobald Du die Sitzung erfolgreich entsperrst, übernimmt VArch die vorgemerkten Werte automatisch.
+- Ein weiteres **F2** bei veränderten Werten ersetzt die Vormerkung. Bei identischen Werten hebt es sie auf.
+- **F3** kehrt zu den Werten vom Start zurück. Eine Vormerkung bleibt dabei erhalten.
+
+Ohne Vormerkung beginnt der nächste Lauf mit Deinen bisherigen Einstellungen. Gespeichert werden die sieben Reglerwerte. Die Anordnung der Häuser und Sterne entsteht bei jedem Start neu.
+
 ## Eigene Vorschau
 
 Im Ordner mit dieser Datei starten.
@@ -36,12 +50,13 @@ qml6 Preview.qml -- --settings
 
 Der Schalter `--settings` öffnet die Regler mit einer bereits aufgebauten Stadt. Ohne diesen Schalter beginnt die Nacht mit wenigen Lichtpunkten. Mit `--fullscreen` startest Du im Vollbild.
 
-- **S** öffnet oder schließt die Regler. Änderungen erscheinen direkt im Bild. **Defaults** setzt die Regler zurück, **Done** blendet sie aus.
+- **F1** oder **S** öffnet oder schließt die Regler. Im Fenster kannst Du auch mit der Maus ziehen. Änderungen erscheinen direkt im Bild. **Done** blendet die Regler aus.
+- **F2** oder **Save as default** speichert die Werte sofort für weitere Vorschaufenster. **F3** oder **Revert** stellt die gespeicherten Werte wieder her. **Factory reset** lädt die Werkswerte zum Ausprobieren. Mit **F2** kannst Du sie übernehmen.
 - **M** oder **Meteor** löst je nach Einstellung eine Sternschnuppe oder einen Schauer aus. Das funktioniert auch bei 0 %.
 - **R** oder **Replay** startet den Aufbau derselben Stadt mit der eingestellten Dauer. **N** erzeugt eine neue Stadt.
 - **F11** wechselt zwischen Fenster und Vollbild. Die **Leertaste** pausiert die Szene, **Esc** schließt sie.
 
-Diese Vorschau sperrt die Sitzung nicht. Die Regler gelten hier bis zum Schließen des Fensters. Die dauerhafte Auswahl triffst Du im VArch-Zahnrad.
+Diese Vorschau sperrt die Sitzung nicht. Sie funktioniert auch ohne VArch und hat deshalb eigene Startwerte unter `$XDG_CONFIG_HOME/varch/screensavers/StarryNight-preview.ini`, üblicherweise in `~/.config/varch/screensavers/`. Deine VArch-Einstellungen bleiben beim Ausprobieren im Fenster erhalten.
 
 ## Ablauf
 
@@ -49,7 +64,7 @@ Mit den Standardwerten erscheinen in der ersten Minute die Sterne und Fenster ei
 
 ## Einbettung und Ressourcen
 
-`StarryNight.qml` stellt ein skalierbares Qt-Quick-Item bereit. Mit `playing` lässt sich die Szene anhalten. Der Startwert `seed` bestimmt die Anordnung der Häuser und Sterne. VArch liest die sieben Regler aus `settings.json` und übergibt die gespeicherten Werte über `saverSettings`. Fehlende oder ungültige Werte fallen einzeln auf die Vorgabe zurück. Nur das eigenständige Fenster `Preview.qml` verarbeitet Tastendrücke und lädt das Bedienfeld `PreviewSettings.qml`. Bei Änderungen an den Reglern müssen `Night.controls()` und `settings.json` übereinstimmen.
+`StarryNight.qml` stellt ein skalierbares Qt-Quick-Item bereit. Mit `playing` lässt sich die Szene anhalten. Der Startwert `seed` bestimmt die Anordnung der Häuser und Sterne. VArch liest die sieben Regler aus `settings.json` und übergibt die gespeicherten Werte über `saverSettings`. Fehlende oder ungültige Werte fallen einzeln auf die Vorgabe zurück. Die Vorschau und die eingebettete Szene laden `PreviewSettings.qml` erst beim Öffnen der Regler. In der gesperrten Sitzung behält VArch den Tastaturfokus. Es schaltet `gameMode` um und übergibt über `gameAction` vier Richtungen und den Befehl `restore`. Die Szene hält geänderte Werte getrennt von `saverSettings` im Arbeitsspeicher. Bei Änderungen an den Reglern müssen `Night.controls()` und `settings.json` übereinstimmen.
 
 `Night.js` berechnet die Lichter einer Stadt einmal und mischt sie. Der Canvas bewahrt die bereits gesetzten Punkte. Bei 16∶9 zeichnet er mit 800 × 450 Pixeln, bei breiteren Bildschirmen mit bis zu 1200 × 450 Pixeln. Nach dem Aufbau ändert die Szene fünfmal pro Sekunde nur wenige Punkte. Für Sternschnuppen schaltet derselbe Timer auf 25 Schritte pro Sekunde. Auch beim stärksten Schauer verwendet die Szene nur 28 wiederverwendbare Leuchtspuren. Bei Pause, ausgeblendetem Item oder minimiertem Fenster stoppt der Timer.
 

@@ -11,9 +11,23 @@ Rectangle {
 
     property bool playing: true
     property var saverSettings: ({})
-    readonly property var config: Night.options(saverSettings)
-    // Let the standalone editor show the full skyline even during the first minute.
-    property bool showComplete: false
+    // The host keeps focus and owns any pending save. Older hosts leave
+    // pendingDefaults undefined and keep the live editor temporary.
+    property bool gameMode: false
+    property var liveValues: null
+    property var pendingDefaults: undefined
+    readonly property var defaultValues: config
+    readonly property var config: Night.options(liveValues ?? saverSettings)
+    onSaverSettingsChanged: liveValues = null
+    property bool showComplete: gameMode
+    property int previousReveal: 0
+    function gameAction(direction: string, down: bool) {
+        if (!gameMode || !playing || !visible) return
+        if (direction === "restore" && down) {
+            editor.panel?.control("cancel",true)
+            liveValues = null
+        } else editor.panel?.control(direction, down)
+    }
     property int seed: Math.floor(Math.random() * 0x7fffffff)
     // One unit is 40 ms. The timer only runs at full speed during a meteor.
     property int frame: 0
@@ -48,6 +62,11 @@ Rectangle {
         redraw()
     }
     onShowCompleteChanged: {
+        if (showComplete) previousReveal = config.revealTime
+        if (!showComplete && previousReveal !== config.revealTime) {
+            restart()
+            return
+        }
         if (!showComplete && frame < config.revealTime*25) {
             frame = config.revealTime*25
             scheduleMeteor()
@@ -139,6 +158,27 @@ Rectangle {
                 x: -width/2
                 y: x
                 color: "white"
+            }
+        }
+    }
+
+    Loader {
+        id: editor
+        readonly property var panel: item
+        active: scene.gameMode
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: 14
+        width: Math.min(320, Math.max(100, scene.width - 28))
+        height: Math.max(100, Math.min(574, scene.height - 28))
+        sourceComponent: PreviewSettings {
+            keyboardOnly: true
+            pendingDefaults: scene.pendingDefaults
+            values: scene.config
+            onAdjusted: (key, value) => {
+                const next = Object.assign({}, scene.config)
+                next[key] = value
+                scene.liveValues = next
             }
         }
     }

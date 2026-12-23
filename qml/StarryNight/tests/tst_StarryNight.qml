@@ -16,9 +16,54 @@ TestCase {
 
     function init() {
         scene.playing = false
-        scene.showComplete = false
+        scene.gameMode = false
+        scene.showComplete = Qt.binding(() => scene.gameMode)
         scene.saverSettings = ({})
         scene.restart()
+    }
+
+    function test_liveControls() {
+        const saved = {density: 0, clarity: 225}
+        scene.saverSettings = saved
+        scene.playing = true
+        function tap(action) {
+            scene.gameAction(action, true)
+            scene.gameAction(action, false)
+        }
+        tap("right")
+        compare(scene.config.meteorRate,100)
+        scene.gameMode = true
+        verify(scene.showComplete)
+        tap("back")
+        tap("back")
+        tap("left")
+        compare(scene.config.density,-5)
+        compare(sky.y,scene.height)
+        const snapshot = JSON.stringify(scene.defaultValues)
+        scene.pendingDefaults = snapshot
+        tap("left")
+        compare(scene.config.density,-10)
+        tap("restore")
+        compare(scene.config.density,0)
+        compare(scene.pendingDefaults,snapshot)
+        compare(JSON.parse(scene.pendingDefaults).density,-5)
+        scene.pendingDefaults = undefined
+        tap("left")
+        tap("unknown")
+        compare(scene.config.clarity,225)
+        scene.gameMode = false
+        tap("right")
+        compare(scene.config.density,-5)
+        compare(saved.density,0)
+        scene.gameMode = true
+        tap("forward")
+        tap("right")
+        compare(scene.config.revealTime,61)
+        scene.gameMode = false
+        compare(scene.frame,0)
+        scene.saverSettings = {density: 75}
+        compare(scene.config.density,75)
+        compare(scene.config.revealTime,60)
     }
 
     function test_ranges() {
