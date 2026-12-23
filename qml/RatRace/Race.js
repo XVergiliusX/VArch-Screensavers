@@ -119,3 +119,77 @@ function pose(rat, frame) {
     return { x: Math.round(x), y: Math.round(y), heading: Math.round(angle * 8 / Math.PI) % 16,
              sprite: sprite }
 }
+
+// Names are independent of the motion generator. Changing the lineup never
+// resets a runner's position, animation, nap or finish time.
+function clean(text) {
+    return typeof text === "string" ? text.trim().replace(/\s+/g," ") : ""
+}
+
+function validName(name) {
+    return name.length > 0 && name.length <= 16
+        && !/[\x00-\x1f\x7f-\x9f,;\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/.test(name)
+}
+
+function unique(words) {
+    const seen = new Set()
+    const result = []
+    for (const word of words) {
+        const name = clean(word)
+        const key = name.toUpperCase()
+        if (!name || seen.has(key)) continue
+        seen.add(key)
+        result.push(name)
+    }
+    return result
+}
+
+function roster(data) {
+    // The gallery may deliver a QVariantList rather than a JS Array.
+    const raw = data?.names
+    const list = []
+    if (raw && typeof raw === "object" && Number.isInteger(raw.length)) {
+        for (let i=0; i<Math.min(64,raw.length); ++i) list.push(raw[i])
+    }
+    const names = unique(list).filter(validName)
+    const mode = data?.mode === "pool" && names.length >= 3 ? "pool"
+               : data?.mode === "random" ? "random" : "mixed"
+    return {names, mode}
+}
+
+function lineup(seed, race, pool) {
+    const usual = race.rats.map(r => r.name)
+    if (!pool.names.length || pool.mode === "random") return usual
+    const rng = {seed: seed ^ 0x3c6ef372}
+    const available = pool.names.slice()
+    const count = pool.mode === "pool" ? 3 : Math.min(available.length, 1 + Math.floor(random(rng)*2))
+    const result = []
+    while (result.length < count)
+        result.push(available.splice(Math.floor(random(rng)*available.length),1)[0])
+    // Even a user called SIR GOUDA should not meet their twin on the track.
+    const reserved = pool.names.map(n => n.toUpperCase())
+    for (let i=0; result.length<3; ++i) {
+        const next = usual[i] || ("RAT " + (i-2))
+        if (!reserved.includes(next)) result.push(next)
+    }
+    for (let i=2; i>0; --i) {
+        const j = Math.floor(random(rng)*(i+1))
+        const swap = result[i]
+        result[i] = result[j]
+        result[j] = swap
+    }
+    return result
+}
+
+function taken(names, index, name) {
+    const key = name.toUpperCase()
+    return names.some((n,i) => i !== index && n.toUpperCase() === key)
+}
+
+function rename(names, index, input) {
+    const name = clean(input)
+    if (index < 0 || index >= names.length || !validName(name) || taken(names,index,name)) return names
+    const next = names.slice()
+    next[index] = name
+    return next
+}

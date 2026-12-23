@@ -29,22 +29,27 @@ Rectangle {
         } else editor.panel?.control(direction, down)
     }
     property int seed: Math.floor(Math.random() * 0x7fffffff)
-    // One unit is 40 ms. The timer only runs at full speed during a meteor.
+    // Separate countdowns keep rare meteors and active flights across city changes.
+    // One unit is 40 ms. At zero reveal time give the instant city time to be seen.
     property int frame: 0
+    readonly property int cycle: (config.revealTime || 8) * 25 + 50
+    readonly property bool fading: !showComplete && frame >= cycle - 25
     property int nextMeteor: 0
+    property int flightFrame: 0
     property var flight: null
-    readonly property int cycle: Math.max(7500,(config.revealTime+60)*25)
 
     function scheduleMeteor() {
         flight = null
-        nextMeteor = frame + Night.delay(24 + Math.abs(seed) % 19, config.meteorRate)
+        nextMeteor = Night.delay(24 + Math.abs(seed) % 19, config.meteorRate)
     }
     function showMeteor(sample: bool) {
-        if (!sky.night || frame >= cycle-125) return
-        nextMeteor = frame
+        if (flight || !sky.night) return
         const path = Night.meteor(sky.night, config.meteorRate)
-        if (!path.trails && config.density < 0) path.y = 1 - path.y - path.dy
-        if (sample && showComplete && !path.trails) path.x = path.dx < 0 ? 0.48 : 0.08
+        if (!Night.intensity(config.meteorRate)) {
+            if (config.density < 0) path.y = 1 - path.y - path.dy
+            if (sample && showComplete) path.x = path.dx < 0 ? 0.48 : 0.08
+        }
+        flightFrame = 0
         flight = path
     }
     function redraw() {
@@ -57,41 +62,40 @@ Rectangle {
         redraw()
     }
     onConfigChanged: {
-        if (frame >= Math.max(7500,(config.revealTime+60)*25)) frame = 0
+        if (!showComplete && frame >= cycle) frame = 0
         scheduleMeteor()
         redraw()
     }
     onShowCompleteChanged: {
         if (showComplete) previousReveal = config.revealTime
-        if (!showComplete && previousReveal !== config.revealTime) {
-            restart()
-            return
-        }
-        if (!showComplete && frame < config.revealTime*25) {
-            frame = config.revealTime*25
-            scheduleMeteor()
-        }
+        else frame = previousReveal === config.revealTime ? config.revealTime*25 : 0
         redraw()
     }
-    onSeedChanged: restart()
+    onSeedChanged: { frame = 0; redraw() }
     Component.onCompleted: restart()
 
     function advance() {
-        frame += flight ? 1 : 5
-        if (frame >= cycle) {
-            seed = Math.floor(Math.random() * 0x7fffffff)
-            return
+        const step = flight || fading ? 1 : 5
+        if (flight) {
+            if (++flightFrame >= 25) {
+                nextMeteor = flight.gap
+                flight = null
+            }
+        } else if (config.meteorRate !== 0) {
+            nextMeteor = Math.max(0, nextMeteor - step)
+            if (!nextMeteor) showMeteor(false)
         }
-        if (!flight || frame % 5 === 0) sky.requestPaint()
-        if (flight && frame >= nextMeteor + 25) {
-            nextMeteor = frame + flight.gap
-            flight = null
-        } else if (!flight && frame >= nextMeteor && config.meteorRate !== 0) showMeteor(false)
+
+        frame += step
+        if (!showComplete && frame >= cycle) {
+            seed = (seed + 1 + Math.floor(Math.random() * 0x7fffffff)) % 0x80000000
+        } else if (step === 5 || frame % 5 === 0) sky.requestPaint()
     }
 
     Timer {
+        id: clock
         repeat: true
-        interval: scene.flight ? 40 : 200
+        interval: scene.flight || scene.fading ? 40 : 200
         running: scene.playing && scene.visible && scene.Window.visibility !== Window.Minimized
                  && sky.available && scene.width > 0 && scene.height > 0
         onTriggered: scene.advance()
@@ -108,7 +112,9 @@ Rectangle {
             yScale: (scene.config.density < 0 ? -1 : 1) * scene.height / sky.height
         }
         smooth: scene.height < height
-        opacity: Math.min(1, (scene.cycle - scene.frame)/100)
+        opacity: scene.fading ? Math.max(0, (scene.cycle - scene.frame)/25) : 1
+        property int group: -1
+        onNightChanged: if (!night) group = -1
         onWidthChanged: { night = null; requestPaint() }
         onAvailableChanged: if (available) { night = null; requestPaint() }
         onPaint: {
@@ -118,47 +124,88 @@ Rectangle {
                 ctx.fillRect(0,0,width,height)
                 night = Night.create(scene.seed, width, scene.config)
             }
-            Night.draw(ctx, night, scene.showComplete ? scene.frame + night.reveal : scene.frame)
+            const frame = scene.showComplete ? scene.frame + night.reveal : scene.frame
+            Night.draw(ctx,night,frame)
+            group = Math.floor(frame/5)
+        }
+
+        // Draw each new group once. Only its opacity changes until the stars
+        // are copied into the persistent sky and the layer can be reused.
+        Repeater {
+            model: scene.config.clarity > 0 && scene.config.revealTime > 0 && !scene.showComplete ? Night.layers : 0
+            Canvas {
+                id: batch
+                required property int index
+                readonly property int group: sky.group
+                anchors.fill: parent
+                property int first: 0
+                property int end: 0
+                opacity: 0
+                onGroupChanged: {
+                    if (group >= 0 && group % Night.layers !== index) return
+                    ramp.stop()
+                    opacity = 0
+                    if (group < 0 || !sky.night) {
+                        end = 0
+                        return
+                    }
+                    first = Night.starEnd(sky.night,group*5-5)
+                    end = Night.starEnd(sky.night,group*5)
+                    if (end <= first) return
+                    requestPaint()
+                    ramp.start()
+                }
+                onPaint: {
+                    if (!sky.night || end <= first || end > sky.night.lights.length) return
+                    const ctx = getContext("2d")
+                    ctx.clearRect(0,0,width,height)
+                    Night.points(ctx,sky.night.lights,first,end,true)
+                }
+                NumberAnimation {
+                    id: ramp
+                    target: batch
+                    property: "opacity"
+                    duration: Night.layers * 200
+                    from: 0
+                    to: 1
+                    easing.type: Easing.InOutSine
+                    paused: running && !clock.running
+                }
+            }
         }
     }
 
-    // Keep the delegates for a storm and reuse them across successive waves.
-    Repeater {
-        model: Night.trailCount(scene.config.meteorRate)
-        Item {
-            id: streak
-            required property int index
-            readonly property var path: !scene.flight ? null
-                : scene.flight.trails ? scene.flight.trails[index] : index === 0 ? scene.flight : null
-            readonly property real t: path ? ((scene.frame - scene.nextMeteor)/25 - (path.offset ?? 0))
-                                                / (path.duration ?? 1) : 0
-            visible: t > 0 && t < 1
-            readonly property real dx: path ? path.dx * scene.width : 0
-            readonly property real dy: path ? path.dy * scene.height : 0
-            x: path ? path.x * scene.width + dx * t : 0
-            y: path ? path.y * scene.height + dy * t : 0
-            rotation: Math.atan2(dy, dx) * 180 / Math.PI
-            opacity: Math.max(0, Math.min(1, t*7, (1-t)*4))
-            Rectangle {
-                width: Math.sqrt(streak.dx*streak.dx + streak.dy*streak.dy) * Math.max(0,Math.min(streak.t, 0.32))
-                x: -width
-                height: Math.max(1, scene.height/450)
-                y: -height/2
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "#003e7ffc" }
-                    GradientStop { position: 0.74; color: streak.path?.color ?? "#997db6ff" }
-                    GradientStop { position: 1; color: "#fffced" }
-                }
+    // One reusable head and tail, even at the highest frequency.
+    Item {
+        id: streak
+        readonly property var path: scene.flight
+        readonly property real t: path ? scene.flightFrame/25 : 0
+        visible: t > 0 && t < 1
+        readonly property real dx: path ? path.dx * scene.width : 0
+        readonly property real dy: path ? path.dy * scene.height : 0
+        x: path ? path.x * scene.width + dx * t : 0
+        y: path ? path.y * scene.height + dy * t : 0
+        rotation: Math.atan2(dy, dx) * 180 / Math.PI
+        opacity: Math.max(0, Math.min(1, t*7, (1-t)*4))
+        Rectangle {
+            width: Math.sqrt(streak.dx*streak.dx + streak.dy*streak.dy) * Math.max(0,Math.min(streak.t, 0.32))
+            x: -width
+            height: Math.max(1, scene.height/450)
+            y: -height/2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "#003e7ffc" }
+                GradientStop { position: 0.74; color: streak.path?.color ?? "#997db6ff" }
+                GradientStop { position: 1; color: "#fffced" }
             }
-            Rectangle {
-                width: Math.max(2, scene.height/220)
-                height: width
-                radius: width/2
-                x: -width/2
-                y: x
-                color: "white"
-            }
+        }
+        Rectangle {
+            width: Math.max(2, scene.height/220)
+            height: width
+            radius: width/2
+            x: -width/2
+            y: x
+            color: "white"
         }
     }
 

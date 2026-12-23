@@ -3,7 +3,7 @@
 // The camera stays still while the pipes grow. Keep the nearest surface at
 // each pixel, so a new bend only needs to draw its own small rectangle.
 // This script has its own scope for each QML instance.
-const tileSize = 64
+const tileSize = 32
 let buffer
 function setup(ctx, width, height, seed, count, joints) {
     // Reuse a single small image. Keeping a full screen of ImageData alive
@@ -127,10 +127,11 @@ function stroke(ctx, buffer, start, end, radius, color, bend) {
     }
 }
 
-function grow(ctx, distance) {
+function grow(ctx, distance, cfg) {
     const buf = buffer
     const active = Network.advance(buf.scene, distance, (a, b, r, color, bend) => {
         stroke(ctx, buf, a, b, r, color, bend)
-    })
-    return active && buf.covered <= buf.scene.width * buf.scene.height * 0.55
+    }, cfg)
+    // Count each visible pixel once, even when a new pipe crosses an old one.
+    return active && buf.covered * 100 < buf.scene.width * buf.scene.height * cfg.fillLevel
 }

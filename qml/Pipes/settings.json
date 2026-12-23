@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "fields": [
+    {"type":"range","key":"pipeCount","label":"Starting pipes","min":1,"max":6,"step":1,"default":2},
+    {"type":"range","key":"growthSpeed","label":"Growth speed (%)","min":5,"max":600,"step":5,"default":100},
+    {"type":"range","key":"fillLevel","label":"Fill level (%)","min":2,"max":90,"step":1,"default":45},
+    {"type":"range","key":"pipeLength","label":"Max pipe length (steps)","min":3,"max":300,"step":1,"default":107},
+    {"type":"range","key":"bends","label":"Bend frequency (%)","min":0,"max":100,"step":1,"default":40},
+    {"type":"range","key":"ballJoints","label":"Ball joints (%)","min":0,"max":100,"step":1,"default":23}
+  ],
+  "shortcuts": [
+    {"keys":"F1","description":"Show or hide live controls. Changes last for this session."},
+    {"keys":"↑ / ↓","description":"Select a slider."},
+    {"keys":"← / →","description":"Change a value. Hold to move faster."},
+    {"keys":"F2","description":"Save these values as defaults after unlocking. Press again at the same values to cancel."},
+    {"keys":"F3","description":"Return to your starting values."},
+    {"keys":"Esc","description":"Show the password prompt. Close the window in the standalone preview."}
+  ]
+}

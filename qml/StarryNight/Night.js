@@ -75,7 +75,7 @@ function building(s, roof, b, lit) {
 
 function create(seed, width, values) {
     const cfg = options(values)
-    const s = { seed:seed, lights:[], beacons:[], drawn:0, reveal:cfg.revealTime*25 }
+    const s = { seed:seed, lights:[], beacons:[], drawn:0, steady:0, reveal:cfg.revealTime*25 }
     const roof = new Int16Array(width).fill(450)
     // Only custom skylines need a reference roof. It keeps all subsequent
     // buildings in place when a slider changes the number of window rows.
@@ -225,15 +225,20 @@ function backdrop(ctx,s) {
     }
 }
 
-function draw(ctx, s, frame) {
-    if (s.roof) {
-        backdrop(ctx,s)
-        s.roof = null
-    }
-    const lights = s.lights
-    const end = s.reveal ? Math.floor(lights.length * Math.min(1, (frame + 10) / s.reveal)) : lights.length
-    for (let i=s.drawn; i<end; ++i) {
+// Consecutive groups overlap. The last group reaches full brightness exactly
+// at the end of the build, even with a one-second reveal.
+const layers = 3
+function starEnd(s, frame) {
+    if (!s.reveal) return s.lights.length
+    if (frame < 0) return 0
+    const groups = s.reveal/5 - layers + 1
+    return Math.floor(s.lights.length * Math.min(1, (Math.floor(frame/5)+1)/groups))
+}
+
+function points(ctx, lights, first, end, sky) {
+    for (let i=first; i<end; ++i) {
         const p = lights[i]
+        if (p.sky !== sky) continue
         if (p.size === 3) {
             ctx.fillStyle = "#415780"
             ctx.fillRect(p.x-1, p.y, 3, 1)
@@ -242,11 +247,27 @@ function draw(ctx, s, frame) {
         ctx.fillStyle = p.size === 3 ? "#ebf9ff" : p.color
         ctx.fillRect(p.x, p.y, p.size % 2 ? 1 : 2, p.size === 4 ? 2 : 1)
     }
+}
+
+function draw(ctx, s, frame) {
+    if (s.roof) {
+        backdrop(ctx,s)
+        s.roof = null
+    }
+    const lights = s.lights
+    // A short build should also start with only a few lights.
+    const first = Math.min(10, s.reveal * 0.01)
+    const end = s.reveal ? Math.floor(lights.length * Math.min(1, (frame + first) / s.reveal)) : lights.length
+    const steady = starEnd(s,frame - layers*5)
+    points(ctx,lights,s.drawn,end,false)
+    points(ctx,lights,s.steady,steady,true)
+    s.steady = steady
+    const settled = Math.min(end,steady)
     s.drawn = end
 
     // A few points change brightness per tick. The rest are left untouched.
-    for (let i=0; i<12 && s.drawn; ++i) {
-        const p = lights[Math.floor(random(s)*s.drawn)]
+    for (let i=0; i<12 && settled; ++i) {
+        const p = lights[Math.floor(random(s)*settled)]
         ctx.fillStyle = p.sky ? (random(s)<0.65 ? p.color : stars[Math.floor(random(s)*6)])
                               : (random(s)<0.72 ? p.color : "#0a0808")
         ctx.fillRect(p.x, p.y, p.size % 2 ? 1 : 2, p.size === 4 ? 2 : 1)
@@ -262,44 +283,33 @@ function draw(ctx, s, frame) {
     }
 }
 
-function storm(rate) {
+function intensity(rate) {
     return Math.max(0, rate < 0 ? -rate/200 : (rate-500)/200)
 }
 
-function trailCount(rate) {
-    return 1 + Math.round(27*Math.pow(storm(rate),2))
+// Delay after the previous tail has disappeared. One resting tick is 200 ms.
+function delay(seconds, rate) {
+    if (!rate) return 0
+    const scale = rate < 0 ? 1 : 100/Math.min(500,rate)
+    const boost = Math.pow(1 + 4*intensity(rate), rate < 0 ? 4 : 3)
+    return 5 * Math.max(1, Math.round(seconds * 5 * scale / boost))
 }
 
 function meteor(s, rate = 100) {
     const right = random(s)<0.5
-    const power = storm(rate)
     const gap = delay(45 + Math.floor(random(s)*56),rate)
+    const power = intensity(rate)
+    if (power) {
+        const colors = ["#86d8ff","#ffbd87","#a19bff","#ff899f","#70fff2"]
+        const x = random(s)
+        const rise = 0.13 + power*(0.2 + random(s)*0.39)
+        const start = random(s)*(1-rise)
+        return {gap, x, y:rate<0 ? start+rise : start, dy:rate<0 ? -rise : rise,
+                dx:(0.5-x)*(0.25+random(s)*0.68), color:colors[Math.floor(random(s)*colors.length)]}
+    }
     const x = (right ? 0.12 : 0.5) + random(s)*0.35
     const y = (0.035 + random(s)*0.16)*s.skyScale
     const dx = (right ? 1 : -1)*(0.16 + random(s)*0.19)
     const dy = (0.12 + random(s)*0.17)*s.skyScale
-    if (!power) return {gap,x,y,dx,dy}
-    // Fan out a bounded wave. All trails share the same 25 Hz clock.
-    const trails = []
-    const colors = ["#86d8ff","#ffbd87","#a19bff","#ff899f","#70fff2"]
-    const size = trailCount(rate)
-    for (let i=0; i<size; ++i) {
-        const left = random(s)
-        const up = rate < 0
-        const rise = 0.13 + power*(0.2 + random(s)*0.39)
-        const start = random(s)*(1-rise)
-        trails.push({ x:left, y:up ? start+rise : start, dy:up ? -rise : rise,
-                      dx:(0.5-left)*(0.25+random(s)*0.68),
-                      offset:random(s)*0.42, duration:0.31+random(s)*0.26,
-                      color:colors[i%colors.length] })
-    }
-    return {gap, trails}
-}
-
-function delay(seconds, rate) {
-    if (rate === 0) return 7500
-    const power = storm(rate)
-    if (!power) return 5 * Math.round(seconds * 500 / rate)
-    if (power === 1) return 0
-    return 5 * Math.max(1,Math.round(seconds * Math.pow(1-power,3)))
+    return {gap,x,y,dx,dy}
 }

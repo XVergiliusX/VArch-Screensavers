@@ -13,6 +13,119 @@ TestCase {
 
     RatRace { id: scene; anchors.fill: parent; playing: false; seed: 782524 }
 
+    function test_roster() {
+        const pool = Race.roster({mode:"pool",names:[" Änne ", "änne", "Käpt'n    Käse", "Turbo",
+                                                      "Minna", "", "12345678901234567", "A,B"]})
+        compare(pool.names, ["Änne", "Käpt'n Käse", "Turbo", "Minna"])
+        compare(Race.roster({mode:"pool",names:["A","B"]}).mode, "mixed")
+        for (let i=1; i<=50; ++i) {
+            const seed = i*7919
+            const race = Race.create(seed)
+            const state = race.seed
+            const normal = race.rats.map(r => r.name)
+            compare(Race.lineup(seed,race,Race.roster({})),normal)
+            compare(Race.lineup(seed,race,{mode:"random",names:pool.names}),normal)
+            const own = Race.lineup(seed,race,pool)
+            compare(Race.unique(own).length,3)
+            verify(own.every(n => pool.names.includes(n)))
+            const both = Race.lineup(seed,race,{mode:"mixed",names:pool.names})
+            compare(Race.unique(both).length,3)
+            verify(both.some(n => pool.names.includes(n)) && both.some(n => normal.includes(n)))
+            const single = Race.lineup(seed,race,{mode:"mixed",names:[normal[0].toLowerCase()]})
+            compare(Race.unique(single).length,3)
+            verify(single.includes(normal[0].toLowerCase()))
+            compare(race.seed,state)
+        }
+    }
+
+    function test_confirm_name_then_lineup() {
+        compare(scene.gameConfirm(),"")
+        scene.gameMode = true
+        scene.customNames = ["A","B","C"]
+        function tap(button) {
+            const pad = findChild(scene,button)
+            verify(!!pad,button)
+            const p = pad.mapToItem(scene,pad.width/2,pad.height/2)
+            compare(scene.gameClick(p.x,p.y),"handled")
+        }
+        tap("name1")
+        compare(scene.gameConfirm(),"handled")
+        compare(scene.names,["A","B","C"])
+        tap("keyD")
+        compare(scene.gameConfirm(),"handled")
+        compare(scene.names,["A","D","C"])
+        compare(scene.gameConfirm(),"close")
+        scene.gameMode = false
+        compare(scene.names,["A","D","C"])
+        scene.customNames = null
+    }
+
+    function test_skip_occupied_names() {
+        const pool = ["Anna","Berta","Caro","Dora","Emma"]
+        scene.saverSettings = {roster:{mode:"pool",names:pool}}
+        scene.customNames = ["Anna","Berta","Caro"]
+        scene.gameMode = true
+        scene.gameAction("right",true)
+        compare(scene.names, ["Dora","Berta","Caro"])
+        scene.gameAction("left",true)
+        compare(scene.names, ["Anna","Berta","Caro"])
+        scene.gameAction("left",true)
+        compare(scene.names, ["Emma","Berta","Caro"])
+        scene.gameAction("back",true)
+        scene.gameAction("right",true)
+        compare(scene.names, ["Emma","Dora","Caro"])
+        scene.gameAction("back",true)
+        scene.gameAction("right",true)
+        compare(scene.names, ["Emma","Dora","Anna"])
+        scene.gameAction("left",true)
+        compare(scene.names, ["Emma","Dora","Caro"])
+        scene.gameMode = false
+        scene.saverSettings = ({})
+    }
+
+    function test_generated_names_and_back() {
+        scene.seed = 123456
+        scene.gameMode = true
+        const before = scene.names.slice()
+        scene.gameAction("right",true)
+        verify(scene.names[0] !== before[0])
+        compare(scene.names.slice(1),before.slice(1))
+        scene.gameAction("left",true)
+        compare(scene.names,before)
+        scene.gameMode = false
+    }
+
+    function test_change_names_and_pause() {
+        const names = ["Anna","Berta","Caro"]
+        compare(Race.rename(names,1,"Anna"),names)
+        compare(Race.rename(names,1,"  aNNa "),names)
+        compare(Race.rename(names,1,"BERTA"),["Anna","BERTA","Caro"])
+        compare(Race.rename(names,1,"  "),names)
+        scene.seed = 78302
+        scene.saverSettings = {roster:{mode:"pool",names:names}}
+        scene.playing = true
+        tryVerify(() => scene.frame > 0)
+        scene.togglePause()
+        const frame = scene.frame
+        const state = JSON.stringify(scene.race)
+        const before = scene.names.slice()
+        scene.gameAction("right",true)
+        compare(scene.names,before)
+        scene.gameMode = true
+        scene.gameAction("right",true)
+        compare(scene.names,before)
+        scene.gameAction("left",true)
+        compare(scene.names,before)
+        scene.gameMode = false
+        wait(200)
+        compare(scene.frame,frame)
+        compare(JSON.stringify(scene.race),state)
+        scene.togglePause()
+        tryVerify(() => scene.frame > frame)
+        scene.playing = false
+        scene.saverSettings = ({})
+    }
+
     function test_races() {
         const actions = {}
         for (let seed = 1; seed <= 30; ++seed) {

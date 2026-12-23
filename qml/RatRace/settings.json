@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "fields": [
+    {"type":"namePool","key":"roster","label":"Name pool","default":{"mode":"mixed","names":[]}}
+  ],
+  "shortcuts": [
+    {"keys":"F1","description":"Change names. Exit with F1 or after 60 seconds of inactivity."},
+    {"keys":"Space","description":"Pause the race or resume it."},
+    {"keys":"↑ / ↓   ·   ← / →","description":"Pick a racer and cycle through names. Click a name to rename it."},
+    {"keys":"Enter","description":"Accept a name or finish the selection. Outside F1, Enter or an arrow shows the password prompt."},
+    {"keys":"Esc","description":"Show the password prompt. In the preview, close the menu or window."}
+  ]
+}
