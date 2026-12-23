@@ -54,7 +54,17 @@ Auf schwarzem Grund leuchten die ersten Sterne und Fenster auf. In etwa einer Mi
 
 Der Befehl prüft das Paket und registriert die QML-Szene in Deinem Benutzerkonto. Öffne die Galerie danach erneut. Mit **Apply** wählst Du Starry Night als aktiven Bildschirmschoner.
 
-Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `58049a6cf7e7af6f5e351a6735fdeddc462b583bf496caf9bc5c960bc760a642`.
+Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `ab6b87ac0daa493fbe6543398c144b7096d1474b8041c206b37a093e6a7b7ca9`.
+
+**Schon die alte Version installiert?** Verschiebe den bisherigen Ordner `~/.local/share/varch/screensavers/StarryNight` vor dem Installieren als Sicherung aus dem Ordner `screensavers` heraus. Scheitert der Download, verschiebe die Sicherung zurück.
+
+### Starry Night einstellen
+
+Wähle in **Appearance → Screensaver** die Karte **StarryNight**. Öffne das Zahnrad oder drücke **S**. Sieben Regler bestimmen die Häufigkeit der Sternschnuppen, die Höhenunterschiede der Gebäude, die Gebäudedichte, die mittlere Höhe, die Klarheit des Himmels, den Anteil beleuchteter Fenster und die Aufbauzeit. **Save** speichert die Werte auch für den Mix. **Defaults** stellt im Dialog die ursprüngliche Nacht wieder her.
+
+Zwischen den zwei Strichen liegt der bisherige Bereich. Zieh **Building density** ganz nach links, um die Stadt an den Himmel zu hängen. Mit **Meteor frequency** ganz links steigen die Sternschnuppen zu ihr auf. [Alle sieben Regler und ihre Extreme](qml/StarryNight/README.md#sieben-regler)
+
+Ältere VArch-Versionen zeigen die Regler unter Umständen ohne Striche an. In der eigenständigen Vorschau öffnet **S** alle sieben Regler mit Markierungen.
 
 ### Starry Night starten
 
@@ -62,7 +72,7 @@ Für den manuellen Download hat `StarryNight.tar.gz` die SHA-256-Prüfsumme `580
 qml6 ~/.local/share/varch/screensavers/StarryNight/Preview.qml -- --fullscreen
 ```
 
-**F11** wechselt zwischen Vollbild und Fenster. **N** erzeugt eine neue Stadt. Die **Leertaste** pausiert die Szene oder setzt sie fort. **Esc** schließt die Vorschau. Die Vorschau sperrt die Sitzung nicht.
+**S** öffnet die Regler im Vorschaufenster. Mit **M** löst Du einen Einzelflug oder einen Schauer aus, mit **R** siehst Du den Aufbau von Anfang an. **N** erzeugt eine neue Stadt. **F11** wechselt zwischen Vollbild und Fenster, die **Leertaste** pausiert die Szene und **Esc** schließt sie. Die Vorschau speichert keine Änderungen und sperrt die Sitzung nicht.
 
 [StarryNight.qml](qml/StarryNight/StarryNight.qml) ist der Einstieg für VArch. [Ablauf, Ressourcen und Tests](qml/StarryNight/README.md)
 

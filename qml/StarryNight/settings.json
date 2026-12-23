@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fields": [
+    {"type":"range","key":"meteorRate","label":"Meteor frequency (%)","min":-200,"max":700,"step":10,"default":100},
+    {"type":"range","key":"heightSpread","label":"Height variation (%)","min":-60,"max":240,"step":5,"default":100},
+    {"type":"range","key":"density","label":"Building density (%)","min":-50,"max":200,"step":5,"default":100},
+    {"type":"range","key":"height","label":"Average height (%)","min":0,"max":210,"step":5,"default":100},
+    {"type":"range","key":"clarity","label":"Sky clarity (%)","min":-75,"max":275,"step":5,"default":100},
+    {"type":"range","key":"litWindows","label":"Lit windows (%)","min":-35,"max":135,"step":1,"default":69},
+    {"type":"range","key":"revealTime","label":"Reveal time (s)","min":0,"max":900,"step":1,"default":60}
+  ],
+  "marks": {
+    "meteorRate": [0,500],
+    "heightSpread": [0,180],
+    "density": [0,150],
+    "height": [40,170],
+    "clarity": [0,200],
+    "litWindows": [0,100],
+    "revealTime": [5,150]
+  }
+}
