@@ -66,7 +66,63 @@ function generate(seed) {
         const start = pick(4)
         for (let i = 0; i < 4; ++i) extend(cell, (start + i) % 4)
     }
-    return {doors, path, pictures}
+    // A one-door cell is a reachable dead end outside the circular tour.
+    // Put the arch straight ahead when entering, away from the mouse crossing.
+    const ends = []
+    for (let cell = 0; cell < doors.length; ++cell) {
+        const mask = doors[cell]
+        if (!mask || (mask & (mask - 1)) || cell === 5 + size || cell === 5 + 3 * size) continue
+        const facing = (Math.log2(mask) + 2) % 4
+        ends.push(cell * 4 + facing)
+    }
+    const exit = ends.length ? ends[pick(ends.length)] : (5 + size) * 4 + 3
+    return {doors, path, pictures, exit}
+}
+
+function playerAt(path, phase) {
+    const p = path[Math.round(phase + 1) % path.length]
+    return {cell: p.x + size * p.y, d: p.d, held: [], pending: ""}
+}
+
+function pose(player) {
+    return {x: player.cell % size, y: Math.floor(player.cell / size),
+            cos: dx[player.d], sin: dy[player.d]}
+}
+
+// Keep at most one buffered tap. A held key continues without OS auto-repeat.
+function command(player, action, down) {
+    const index = player.held.indexOf(action)
+    if (down && index < 0) {
+        player.held.push(action)
+        player.pending = action
+    } else if (!down && index >= 0) {
+        player.held.splice(index, 1)
+    }
+}
+
+function step(maze, player) {
+    const action = player.pending || player.held[player.held.length - 1]
+    player.pending = ""
+    if (action === "left" || action === "right") {
+        player.d = (player.d + (action === "right" ? 1 : 3)) % 4
+        return "turn"
+    }
+    if (action !== "forward" && action !== "back") return ""
+    const d = (player.d + (action === "back" ? 2 : 0)) % 4
+    if (action === "forward" && player.cell * 4 + d === maze.exit) return "exit"
+    if (!(maze.doors[player.cell] & (1 << d))) return ""
+    player.cell += stride[d]
+    return "walk"
+}
+
+// Only interpolate a single legal step or a quarter turn, never across walls.
+function between(a, b, t) {
+    const u = t * t * (3 - 2 * t)
+    const c = a.cos + (b.cos - a.cos) * u
+    const s = a.sin + (b.sin - a.sin) * u
+    const length = Math.sqrt(c*c + s*s)
+    return {x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u,
+            cos: c / length, sin: s / length}
 }
 
 function camera(path, phase) {
@@ -91,7 +147,7 @@ function camera(path, phase) {
 // Traverse only the portion of the view that fits through each doorway.
 // Opaque faces are drawn far to near. Distance along both grid axes is
 // monotone on any ray, including at a perpendicular corner.
-function faces(maze, eye, halfView) {
+function faces(maze, eye, halfView, inGame) {
     const result = []
     const seen = {}
     function visit(x, y, left, right) {
@@ -114,7 +170,8 @@ function faces(maze, eye, halfView) {
                 const key = cell * 4 + d
                 if (seen[key]) continue
                 seen[key] = true
-                result.push({ax, ay, bx, by, d, picture: maze.pictures[key] || "",
+                result.push({ax, ay, bx, by, d,
+                             picture: inGame && key === maze.exit ? "exit" : (maze.pictures[key] || ""),
                              depth: Math.abs(rx + dx[d] * 0.5) + Math.abs(ry + dy[d] * 0.5)})
             }
         }

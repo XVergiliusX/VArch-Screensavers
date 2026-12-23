@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "shortcuts": [
+    {"keys": "F1", "description": "Take control or resume autopilot"},
+    {"keys": "W / S  ·  ↑ / ↓", "description": "Walk forward or backward"},
+    {"keys": "A / D  ·  ← / →", "description": "Turn left or right"},
+    {"keys": "W / ↑", "description": "Enter the hidden door to start a new maze"},
+    {"keys": "Esc", "description": "Show the password prompt. In the standalone preview, close the window."}
+  ]
+}

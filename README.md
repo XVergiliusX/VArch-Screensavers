@@ -134,7 +134,7 @@ qml6 ~/.local/share/varch/screensavers/Pipes/Preview.qml -- --fullscreen
 
 ## Maze
 
-Fahr durch ein Ziegellabyrinth im Stil der 90er. Zwischen gerahmten Fraktalen huscht eine Maus durch den Gang. Nach jeder Runde ändern sich die Wege.
+Fahr durch ein Ziegellabyrinth im Stil der 90er. Zwischen gerahmten Fraktalen huscht eine Maus durch den Gang. Nach jeder Runde ändern sich die Wege. Drück **F1**, um selbst den geheimen Ausgang zu suchen.
 
 [![Die Maus kreuzt den Gang vor einem gerahmten Fraktal.](previews/Maze.jpg)](https://github.com/XVergiliusX/VArch-Screensavers/raw/main/previews/Maze.mp4)
 
@@ -142,34 +142,28 @@ Fahr durch ein Ziegellabyrinth im Stil der 90er. Zwischen gerahmten Fraktalen hu
 
 ### Maze installieren
 
-Kopiere den gesamten Block ins Terminal. Er lädt die QML-Szene mit ihren Texturen, prüft die Datei und installiert sie in Deinem Benutzerkonto. Du brauchst weder Root-Rechte noch das Video.
+Öffne in VArch **Appearance → Screensaver**, wähle **Maze** und klicke auf **Install scene**. Alternativ kannst Du die Szene mit diesem Befehl installieren.
 
 ```bash
-(
-  set -e
-  ziel="$HOME/.local/share/varch/screensavers"
-  paket=$(mktemp)
-  trap 'rm -f -- "$paket"' EXIT
-  curl -fsSL 'https://raw.githubusercontent.com/XVergiliusX/VArch-Screensavers/main/packages/Maze.tar.gz' -o "$paket"
-  echo "5b9d7ef4a292fcbc88c20e77e598277b1a10363ab10676acdbf850d84a922b65  $paket" | sha256sum -c -
-  mkdir -p "$ziel"
-  mkdir "$ziel/Maze"
-  tar -xzf "$paket" --strip-components=1 -C "$ziel/Maze"
-)
+~/.local/bin/varch-saver install 'https://github.com/XVergiliusX/VArch-Screensavers/blob/main/packages/Maze.tar.gz'
 ```
 
-Der Befehl für die Erstinstallation lässt einen vorhandenen Ordner `Maze` unangetastet.
+Nach der Installation die Galerie neu öffnen. Das Zahnrad bei Maze zeigt die Tasten an. **Apply** wählt den Schoner aus.
 
-### Live starten
+**Schon die alte Version installiert?** VArch behält ein geprüftes Paket beim erneuten Installieren bei. Verschiebe deshalb zuerst den Ordner `~/.local/share/varch/screensavers/Maze` als Sicherung aus dem Ordner `screensavers` heraus. Führe dann den Installationsbefehl oben aus. Falls der Download scheitert, verschiebe die Sicherung zurück. Der Name `Maze` bleibt gleich, auch in Deiner Mix-Auswahl.
+
+SHA-256 von `packages/Maze.tar.gz` ist `a60de3ff89b058526b88c9720f31e830f83b2f5b2e8ba7ed3b8d40b0a955490f`.
+
+### Maze spielen
 
 ```bash
 qml6 ~/.local/share/varch/screensavers/Maze/Preview.qml
 ```
 
-**F11** wechselt ins Vollbild und zurück. Die **Leertaste** pausiert die Fahrt oder setzt sie fort. **Esc** schließt das Fenster.
+Übernimm mit **F1** die Kamera. Mit **W/S** gehst Du vor und zurück, mit **A/D** drehst Du Dich. Die Pfeiltasten gehen auch. Findest Du die geheime Tür, geh mit **W** hindurch. Dahinter wartet ein neues Labyrinth. Ein weiteres **F1** setzt die automatische Fahrt fort.
 
-Die Vorschau sperrt die Sitzung nicht.
+In der eigenständigen Vorschau wechselt **F11** ins Vollbild und zurück. Die **Leertaste** pausiert die Szene. **Esc** schließt das Fenster. Die Vorschau sperrt die Sitzung nicht.
 
-### Für die VArch-Integration
+Der Spielmodus auf dem Sperrbildschirm benötigt eine VArch-Version mit interaktiven Schonern. Dort zeigt **Esc** die Passworteingabe an. Ältere VArch-Versionen spielen weiter die automatische Fahrt ab.
 
-Der Einstieg ist [Maze.qml](qml/Maze/Maze.qml). Das skalierbare Item enthält keine Eingabehandler. Die umgebende Oberfläche steuert die Wiedergabe über `playing`. [Aufbau und Tests](qml/Maze/README.md)
+[Maze.qml](qml/Maze/Maze.qml) ist der Einstieg für VArch. [Aufbau und Tests](qml/Maze/README.md)

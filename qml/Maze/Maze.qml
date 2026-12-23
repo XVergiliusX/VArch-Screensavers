@@ -14,13 +14,78 @@ Item {
     property real phase: 0
     readonly property var world: Maze.generate(seed)
     readonly property real focal: Math.max(width * 0.51, height * 0.72)
-    readonly property var eye: Maze.camera(world.path, phase)
-    readonly property var walls: Maze.faces(world, eye, width / (2 * Math.max(1, focal)))
+    readonly property var eye: gameMode && manualEye ? manualEye : Maze.camera(world.path, phase)
+    readonly property var walls: Maze.faces(world, eye, width / (2 * Math.max(1, focal)), gameMode)
+
+    // The host keeps keyboard focus. Only four abstract directions reach the scene.
+    property bool gameMode: false
+    property var player: null
+    property var manualEye: null
+    property var motion: null
+    readonly property bool active: playing && visible && width > 0 && height > 0
+    onActiveChanged: if (!active) clearControls()
+    onGameModeChanged: {
+        motion = null
+        if (gameMode) {
+            player = Maze.playerAt(world.path, phase)
+            manualEye = Maze.camera(world.path, phase)
+            moveToPlayer(0.18)
+            hint.show("Find the hidden door    ·    WASD / Arrows    ·    F1  Autopilot")
+        } else {
+            player = null
+            manualEye = null
+            hint.show("Autopilot")
+            fade.restart()
+        }
+    }
+
+    function clearControls() {
+        if (!player) return
+        player.held.length = 0
+        player.pending = ""
+    }
+
+    function gameAction(action: string, down: bool) {
+        if (!gameMode || !player || !active) return
+        Maze.command(player, action, down)
+        if (!motion) nextStep()
+    }
+
+    function moveToPlayer(seconds: real) {
+        motion = {from: manualEye, to: Maze.pose(player), duration: seconds, elapsed: 0}
+    }
+
+    function nextStep() {
+        const action = Maze.step(world, player)
+        if (action === "exit") {
+            phase = 0
+            seed = (seed + 7919) & 0x7fffffff
+            player = Maze.playerAt(world.path, 0)
+            manualEye = Maze.pose(player)
+            fade.restart()
+            hint.show("Secret exit found    ·    New maze")
+        } else if (action) {
+            moveToPlayer(action === "turn" ? 0.24 : 0.32)
+        }
+    }
 
     FrameAnimation {
-        running: scene.playing && scene.visible && scene.width > 0 && scene.height > 0
+        running: scene.active && (!scene.gameMode || !!scene.motion)
         onTriggered: {
-            const next = scene.phase + Math.min(frameTime, 0.08) * scene.speed
+            const dt = Math.min(frameTime, 0.08)
+            if (scene.gameMode) {
+                const step = scene.motion
+                if (!step) return
+                step.elapsed += dt
+                const t = step.elapsed / step.duration
+                scene.manualEye = t >= 1 ? step.to : Maze.between(step.from, step.to, t)
+                if (t >= 1) {
+                    scene.motion = null
+                    scene.nextStep()
+                }
+                return
+            }
+            const next = scene.phase + dt * scene.speed
             const length = scene.world.path.length
             if (next >= length) {
                 scene.phase = next - length
@@ -97,11 +162,12 @@ Item {
                 id: picture
                 readonly property string name: panel.wall ? panel.wall.picture : ""
                 visible: name !== ""
-                source: name ? "textures/" + name + ".png" : ""
+                source: name === "exit" ? "textures/exit.svg" : name ? "textures/" + name + ".png" : ""
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: name === "sun" ? Math.sin(scene.phase * 4) * 12 : 0
-                width: name === "sun" ? 114 : 164
-                height: name === "sun" ? 114 : 132
+                anchors.verticalCenterOffset: (256 - height) * (name === "exit" ? 0.5 : 0)
+                    + (name === "sun" ? Math.sin(scene.phase * 4) * 12 : 0)
+                width: name === "exit" ? 160 : name === "sun" ? 114 : 164
+                height: name === "exit" ? 224 : name === "sun" ? 114 : 132
                 mipmap: true
             }
             function shade(x, y) {
@@ -129,7 +195,7 @@ Item {
         id: mouse
         readonly property real offset: (scene.phase - 0.82) * 1.35
         readonly property real distance: 2 - scene.phase
-        visible: Math.abs(offset) < 1.02
+        visible: !scene.gameMode && Math.abs(offset) < 1.02
         z: 50 - distance
         source: "textures/mouse.png"
         width: 320
@@ -139,6 +205,62 @@ Item {
             matrix: scene.project(mouse.distance, mouse.offset - 0.18,
                                  0.37 - 0.006 * Math.abs(Math.sin(scene.phase * 22)),
                                  0, 0.36/320, 0, 0, 0.36/320)
+        }
+    }
+
+    Rectangle {
+        z: 60
+        anchors.fill: parent
+        color: "#090e18"
+        opacity: 0
+        NumberAnimation on opacity {
+            id: fade
+            running: false
+            paused: !scene.active && running
+            from: 1
+            to: 0
+            duration: 380
+        }
+    }
+    Rectangle {
+        id: hint
+        z: 61
+        opacity: 0
+        visible: opacity > 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.round(scene.height * 0.065)
+        color: "#ec10121e"
+        border.color: "#cda35e"
+        property string message: ""
+        readonly property int pixels: Math.max(12, Math.min(24, Math.round(scene.width / 74)))
+        width: Math.min(scene.width * 0.94, caption.implicitWidth + 34)
+        height: pixels * 2.4
+        function show(message: string) {
+            hint.message = message
+            notice.restart()
+        }
+        // A passive tour never needs to load a font or render glyphs.
+        Loader {
+            id: caption
+            active: notice.running
+            anchors.centerIn: parent
+            sourceComponent: Text {
+                text: hint.message
+                width: Math.max(1, Math.min(implicitWidth, scene.width * 0.94 - 34))
+                color: "#ffe2a5"
+                font.family: "monospace"
+                font.pixelSize: hint.pixels
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 7
+            }
+        }
+        SequentialAnimation {
+            id: notice
+            paused: !scene.active && running
+            PropertyAction { target: hint; property: "opacity"; value: 1 }
+            PauseAnimation { duration: 2600 }
+            NumberAnimation { target: hint; property: "opacity"; to: 0; duration: 450 }
         }
     }
 }
